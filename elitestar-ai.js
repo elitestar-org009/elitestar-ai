@@ -1,4 +1,4 @@
-// ELITESTAR AI - v1.3 - Firebase AI Logic, NO API KEY NEEDED
+// ELITESTAR AI - v1.4 - Fixed loadChats
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, addDoc, query, where, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -24,27 +24,35 @@ let currentChatId = null;
 
 async function initAI(){
   await signInAnonymously(auth);
-  onAuthStateChanged(auth, (user)=>{ currentUser = user; if(user) loadChats(); });
+  onAuthStateChanged(auth, (user) => {
+    currentUser = user;
+    if (user) {
+      loadChats();
+    }
+  });
   setupUI();
 }
+
 function setupUI(){
   const sendBtn = document.getElementById('sendBtn');
   const input = document.getElementById('chatInput');
-  if(!sendBtn) return;
-  sendBtn.onclick = ()=> sendMessage();
-  input.onkeydown = (e)=>{ if(e.key==='Enter') sendMessage(); };
-  document.getElementById('newChatBtn').onclick = ()=> startNewChat();
+  if (!sendBtn) return;
+  sendBtn.onclick = () => sendMessage();
+  input.onkeydown = (e) => { if (e.key === 'Enter') sendMessage(); };
+  document.getElementById('newChatBtn').onclick = () => startNewChat();
 }
+
 function startNewChat(){
   currentChatId = 'chat_' + Date.now();
   document.getElementById('chatMessages').innerHTML = '';
   document.getElementById('chatTitle').innerText = 'New Chat';
 }
+
 async function sendMessage(){
   const input = document.getElementById('chatInput');
   const text = input.value.trim();
-  if(!text) return;
-  if(!currentChatId) startNewChat();
+  if (!text) return;
+  if (!currentChatId) startNewChat();
   addBubble(text, 'user');
   input.value = '';
   await addDoc(collection(db, 'chats'), { userId: currentUser.uid, chatId: currentChatId, role: 'user', text: text, createdAt: serverTimestamp() });
@@ -54,8 +62,11 @@ async function sendMessage(){
     const reply = result.response.text() || "No reply";
     thinking.innerText = reply;
     await addDoc(collection(db, 'chats'), { userId: currentUser.uid, chatId: currentChatId, role: 'ai', text: reply, createdAt: serverTimestamp() });
-  }catch(e){ thinking.innerText = "Firebase AI Error: " + e.message; }
+  } catch(e) {
+    thinking.innerText = "Firebase AI Error: " + e.message;
+  }
 }
+
 function addBubble(text, who){
   const box = document.getElementById('chatMessages');
   const div = document.createElement('div');
@@ -65,8 +76,14 @@ function addBubble(text, who){
   box.scrollTop = box.scrollHeight;
   return div;
 }
+
 function loadChats(){
-  const q = query(collection(db, 'chats'), where('userId','==', currentUser.uid), orderBy('createdAt','asc'));
-  onSnapshot(q, (snap)=>{});
+  const q = query(collection(db, 'chats'), where('userId', '==', currentUser.uid), orderBy('createdAt', 'asc'));
+  onSnapshot(q, (snap) => {
+    console.log("Chats loaded:", snap.size);
+  }, (error) => {
+    console.log("loadChats error:", error.message);
+  });
 }
+
 initAI();
