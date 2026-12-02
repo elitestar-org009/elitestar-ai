@@ -1,4 +1,4 @@
-// ELITESTAR AI - v1.1 - Finished
+// ELITESTAR AI - v1.2 - Gemini 3.8
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, addDoc, query, where, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -48,7 +48,7 @@ async function sendMessage(){
   await addDoc(collection(db, 'chats'), { userId: currentUser.uid, chatId: currentChatId, role: 'user', text: text, createdAt: serverTimestamp() });
   const thinking = addBubble('EliteStar is thinking...', 'ai');
   try{
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_KEY}`, {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${GEMINI_KEY}`, {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify({ contents: [{parts: [{text: `You are EliteStar AI, a smart, helpful, friendly assistant. Answer clearly, simple English. User: ${text}` }]}] })
