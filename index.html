@@ -39,6 +39,30 @@ function addBubble(text, who){
   return div;
 }
 
+async function tryHackClub(text){
+  const res = await fetch('https://corsproxy.io/?url=' + encodeURIComponent('https://ai.hackclub.com/chat/completions'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'meta-llama/llama-3.3-70b-instruct',
+      messages: [
+        { role: 'system', content: 'You are EliteStar AI, helpful, friendly, simple English.' },
+        { role: 'user', content: text }
+      ]
+    })
+  });
+  if(!res.ok) throw new Error('HackClub ' + res.status);
+  const data = await res.json();
+  return data.choices[0].message.content;
+}
+
+async function tryPollinations(text){
+  const url = 'https://text.pollinations.ai/' + encodeURIComponent('You are EliteStar AI, helpful, simple English. User: ' + text) + '?model=openai';
+  const res = await fetch(url);
+  if(!res.ok) throw new Error('Pollinations ' + res.status);
+  return await res.text();
+}
+
 async function sendMessage(){
   const text = input.value.trim();
   if(!text) return;
@@ -46,21 +70,13 @@ async function sendMessage(){
   input.value = '';
   const thinking = addBubble('EliteStar is thinking...', 'ai');
   try{
-    const res = await fetch('https://ai.hackclub.com/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'meta-llama/llama-3.3-70b-instruct',
-        messages: [
-          { role: 'system', content: 'You are EliteStar AI, helpful, friendly, simple English.' },
-          { role: 'user', content: text }
-        ]
-      })
-    });
-    if(!res.ok) throw new Error('Server said ' + res.status);
-    const data = await res.json();
-    const reply = data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : 'No reply';
-    thinking.innerText = reply;
+    let reply = '';
+    try { reply = await tryHackClub(text); }
+    catch(e1) {
+      console.log('HackClub failed, trying Pollinations', e1.message);
+      reply = await tryPollinations(text);
+    }
+    thinking.innerText = reply || 'No reply';
   }catch(e){
     thinking.innerText = 'Error: ' + e.message;
   }
