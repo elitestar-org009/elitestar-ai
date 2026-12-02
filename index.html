@@ -25,6 +25,7 @@ button{padding:12px 18px;border:none;border-radius:20px;background:#007bff;color
 <button id="sendBtn" type="button">Send</button>
 </div>
 
+<script src="https://js.puter.com/v2/"></script>
 <script>
 const sendBtn = document.getElementById('sendBtn');
 const input = document.getElementById('chatInput');
@@ -46,13 +47,15 @@ async function sendMessage(){
   input.value = '';
   const thinking = addBubble('EliteStar is thinking...', 'ai');
   try{
-    const url = 'https://text.pollinations.ai/' + encodeURIComponent('You are EliteStar AI, helpful, friendly, simple English. User: ' + text);
-    const res = await fetch(url);
-    if(!res.ok) throw new Error('Server said ' + res.status);
-    const reply = await res.text();
+    const response = await puter.ai.chat('You are EliteStar AI, helpful, friendly, simple English. User: ' + text);
+    let reply = '';
+    if(typeof response === 'string') reply = response;
+    else if(response.message && response.message.content) reply = response.message.content;
+    else if(response.text) reply = response.text;
+    else reply = JSON.stringify(response);
     thinking.innerText = reply || 'No reply from AI';
   }catch(e){
-    thinking.innerText = 'Error: ' + e.message + '. Check internet and try again.';
+    thinking.innerText = 'Error: ' + e.message;
   }
 }
 
