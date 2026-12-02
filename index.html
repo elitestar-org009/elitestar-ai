@@ -54,7 +54,7 @@ async function sendMessage(){
         'Authorization': 'Bearer ' + GROQ_KEY
       },
       body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
+        model: 'llama-3.1-8b-instant',
         messages: [
           { role: 'system', content: 'You are EliteStar AI, helpful, friendly, simple English.' },
           { role: 'user', content: text }
@@ -64,7 +64,7 @@ async function sendMessage(){
     });
     if(!res.ok){
       const errText = await res.text();
-      throw new Error('Server said ' + res.status + ' ' + errText.slice(0,100));
+      throw new Error('Server said ' + res.status + ' ' + errText.slice(0,200));
     }
     const data = await res.json();
     thinking.innerText = data.choices[0].message.content;
