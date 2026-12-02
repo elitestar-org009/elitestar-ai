@@ -1,7 +1,8 @@
-// ELITESTAR AI - v1.2 - Gemini 3.8
+// ELITESTAR AI - v1.3 - Firebase AI Logic, NO API KEY NEEDED
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, addDoc, query, where, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getVertexAI, getGenerativeModel } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-vertexai.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC6Yxm8F-U3-h0jngg6474UJNF5mONLH-Q",
@@ -12,11 +13,12 @@ const firebaseConfig = {
   appId: "1:252636542895:web:625e31e09232d466c2e15a"
 };
 
-const GEMINI_KEY = "AQ.Ab8RN6IBwPSGFwkk6MOqFG_z4Z5Tlow_y8fIGBylBgCwZvkCXw";
-
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const vertexAI = getVertexAI(app);
+const model = getGenerativeModel(vertexAI, { model: "gemini-2.5-flash" });
+
 let currentUser = null;
 let currentChatId = null;
 
@@ -48,16 +50,11 @@ async function sendMessage(){
   await addDoc(collection(db, 'chats'), { userId: currentUser.uid, chatId: currentChatId, role: 'user', text: text, createdAt: serverTimestamp() });
   const thinking = addBubble('EliteStar is thinking...', 'ai');
   try{
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${GEMINI_KEY}`, {
-      method: 'POST',
-      headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ contents: [{parts: [{text: `You are EliteStar AI, a smart, helpful, friendly assistant. Answer clearly, simple English. User: ${text}` }]}] })
-    });
-    const data = await res.json();
-    const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || ("Gemini Error: " + (data.error?.message || "No reply"));
+    const result = await model.generateContent(`You are EliteStar AI, smart, helpful, friendly. Answer clearly, simple English. User: ${text}`);
+    const reply = result.response.text() || "No reply";
     thinking.innerText = reply;
     await addDoc(collection(db, 'chats'), { userId: currentUser.uid, chatId: currentChatId, role: 'ai', text: reply, createdAt: serverTimestamp() });
-  }catch(e){ thinking.innerText = "Network error: " + e.message; }
+  }catch(e){ thinking.innerText = "Firebase AI Error: " + e.message; }
 }
 function addBubble(text, who){
   const box = document.getElementById('chatMessages');
