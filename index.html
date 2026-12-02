@@ -26,6 +26,7 @@ button{padding:12px 18px;border:none;border-radius:20px;background:#007bff;color
 </div>
 
 <script>
+const GROQ_KEY = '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';
 const sendBtn = document.getElementById('sendBtn');
 const input = document.getElementById('chatInput');
 const box = document.getElementById('chatMessages');
@@ -39,30 +40,6 @@ function addBubble(text, who){
   return div;
 }
 
-async function tryHackClub(text){
-  const res = await fetch('https://corsproxy.io/?url=' + encodeURIComponent('https://ai.hackclub.com/chat/completions'), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: 'meta-llama/llama-3.3-70b-instruct',
-      messages: [
-        { role: 'system', content: 'You are EliteStar AI, helpful, friendly, simple English.' },
-        { role: 'user', content: text }
-      ]
-    })
-  });
-  if(!res.ok) throw new Error('HackClub ' + res.status);
-  const data = await res.json();
-  return data.choices[0].message.content;
-}
-
-async function tryPollinations(text){
-  const url = 'https://text.pollinations.ai/' + encodeURIComponent('You are EliteStar AI, helpful, simple English. User: ' + text) + '?model=openai';
-  const res = await fetch(url);
-  if(!res.ok) throw new Error('Pollinations ' + res.status);
-  return await res.text();
-}
-
 async function sendMessage(){
   const text = input.value.trim();
   if(!text) return;
@@ -70,13 +47,27 @@ async function sendMessage(){
   input.value = '';
   const thinking = addBubble('EliteStar is thinking...', 'ai');
   try{
-    let reply = '';
-    try { reply = await tryHackClub(text); }
-    catch(e1) {
-      console.log('HackClub failed, trying Pollinations', e1.message);
-      reply = await tryPollinations(text);
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + GROQ_KEY
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        messages: [
+          { role: 'system', content: 'You are EliteStar AI, helpful, friendly, simple English.' },
+          { role: 'user', content: text }
+        ],
+        temperature: 0.7
+      })
+    });
+    if(!res.ok){
+      const errText = await res.text();
+      throw new Error('Server said ' + res.status + ' ' + errText.slice(0,100));
     }
-    thinking.innerText = reply || 'No reply';
+    const data = await res.json();
+    thinking.innerText = data.choices[0].message.content;
   }catch(e){
     thinking.innerText = 'Error: ' + e.message;
   }
